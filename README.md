@@ -1,7 +1,8 @@
-# KB Style Auditor
+# KB-Audit
 
-Checks ServiceNow knowledge base articles against Northeastern's editorial style guide
-(`docs/style_guide.md`) and lists each problem it finds per article.
+Audit the style and editorial guideline compliance of the entire ServiceNow KB, or one at a time.
+It checks articles against Northeastern's editorial style guide (`docs/style_guide.md`) and lists
+each problem it finds per article.
 
 **Status:** step 1 of the build. Reads local HTML files, runs 5 starter rules and writes a CSV.
 The ServiceNow API source, portal crawler and HTML report come later (see `CLAUDE.md`).
