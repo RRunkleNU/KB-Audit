@@ -396,3 +396,56 @@ def test_anchor_with_encoded_spaces(rules_by_id):
 def test_keywords_without_commas(rules_by_id):
     [f] = flagged(rules_by_id["keywords"], "<p>x</p>", keywords="print perf review")
     assert "Separate keywords with commas" in f.message
+
+
+# ---------------------------------------------------------------- decisions of 2026-12-21
+
+@pytest.mark.parametrize("title,ok", [
+    ("How can I get my transcript?", True),      # any question title passes
+    ("Why do I have a hold?", True),
+    ("FAQ: Equipment Checkout", True),
+    ("Individual Instruction Registration", False),
+    ("How to: Archive old emails", False),
+])
+def test_title_accepts_any_question(rules_by_id, title, ok):
+    assert (flagged(rules_by_id["title-format"], "<p>x</p>", title=title) == []) is ok
+
+
+@pytest.mark.parametrize("text,bad", [
+    ("Log in with your Northeastern credentials.", True),
+    ("Northeastern University offers this. Northeastern also offers that.", False),
+])
+def test_northeastern_university_first(rules_by_id, text, bad):
+    findings = [f for f in flagged(rules_by_id["first-reference"], f"<p>{text}</p>") if "Northeastern" in f.message]
+    assert bool(findings) is bad
+
+
+@pytest.mark.parametrize("text,bad", [
+    ("Open to the NU community.", True),
+    ("Control the flow of NU data.", True),
+    ("Officers on NU Engage get access.", False),   # name
+    ("Read the NU Core requirements.", False),
+    ("Bring your NUID.", False),
+])
+def test_nu_abbreviation(rules_by_id, text, bad):
+    assert bool(flagged(rules_by_id["nu-abbreviation"], f"<p>{text}</p>")) is bad
+
+
+@pytest.mark.parametrize("text,bad", [
+    ("After June 30, Students will be required to register.", False),  # after a number, like a sentence start
+    ("All current Students must register.", True),
+    ("Email the Faculty about it.", True),
+    ("Access to the Banner Student system is granted.", False),  # product name
+    ("Open the Student Hub.", False),
+    ("Students must register.", False),                          # sentence start
+])
+def test_constituent_lowercase(rules_by_id, text, bad):
+    assert bool(flagged(rules_by_id["constituent-lowercase"], f"<p>{text}</p>")) is bad
+
+
+def test_manual_checklist_loads():
+    from kbaudit import engine
+
+    items = engine.load_manual_checks()
+    assert {"tone-and-voice", "title-matches-body", "intro-describes-topic"} <= {i["id"] for i in items}
+    assert all(i["text"] and i["guide"] for i in items)

@@ -168,7 +168,7 @@ rules:
 # ------------------------------------------------------------------ 3. Article types
 
   - id: title-format
-    description: "Titles follow the article type: 'How do I…?', 'FAQ: Topic' or 'What…?'."
+    description: "Phrase the title as the reader's question ('How do I…?', 'What is…?') or as 'FAQ: Topic'."
     severity: warning
     type: regex
     guide: "3. Knowledge Article Types"
@@ -176,7 +176,8 @@ rules:
       field: title
       mode: require
       case_sensitive: true
-      pattern: "^(How do I\\b.*\\?|FAQ: \\S.*|What\\b.*\\?)\\s*$"
+      # Decided 2026-12-21: any question title passes, not only "How do I" and "What".
+      pattern: "^(FAQ: \\S.*|.*\\?)\\s*$"
 
 # ------------------------------------------------------------------ 4. Article structure
 
@@ -442,3 +443,71 @@ rules:
       pairs:
         - { full: "IT Services", short: "\\bITS\\b" }
         - { full: "Microsoft Teams", short: "(?<!Microsoft )\\bTeams\\b(?! Rooms)" }
+        # All KB content is external (decided 2026-12-21): "Northeastern University" first.
+        - { full: "Northeastern University", short: "\\bNortheastern\\b(?! University)" }
+
+  - id: nu-abbreviation
+    description: "Don't use 'NU' in articles. Write 'Northeastern' (it's reserved for social icons, student groups and informal internal messages)."
+    severity: warning
+    type: regex
+    guide: "7. NU; Northeastern vs. Northeastern University"
+    params:
+      case_sensitive: true
+      # Not when part of a name (NU Engage, NU Core, NUID, NU-09630).
+      pattern: "\\bNU\\b(?![-'’]?[A-Za-z0-9])(?! [A-Z])"
+
+  - id: constituent-lowercase
+    description: "Write student, instructor, staff and faculty in lowercase unless they're part of a name."
+    severity: info
+    type: regex
+    guide: "7. Constituent types"
+    params:
+      case_sensitive: true
+      # Capitalized after a lowercase word, and not followed by another capitalized word
+      # (likely a name, such as Banner Student, Student Hub or Staff Directory).
+      pattern: "\\b[a-z][\\w'’]*[,;:]? (?:Students?|Instructors?|Staff|Faculty)\\b(?![ -]+[A-Z0-9&])"
+
+# ------------------------------------------------------------------ manual checklist
+# Guidelines a script can't judge. Decided 2026-12-21: the HTML report (build step 3) shows
+# these as an editor checklist for each article. They never produce findings.
+
+manual_checks:
+  - id: tone-and-voice
+    text: "The tone is friendly and informal, and the instructions speak to the reader as 'you'. A broad intro may use neutral third person."
+    guide: "2. Voice and Tone"
+  - id: title-in-readers-words
+    text: "The title uses the reader's own words, the way they would ask the question."
+    guide: "3. Knowledge Article Types"
+  - id: title-matches-body
+    text: "The body matches the title type: a 'How do I…?' article gives steps; an explanation describes rather than instructs."
+    guide: "3. Knowledge Article Types"
+  - id: intro-describes-topic
+    text: "The intro briefly describes the topic (for example, what MFA is) before the solution."
+    guide: "4. Intro and body"
+  - id: requirements
+    text: "Any requirements are listed right after the intro and link to the articles that cover setup."
+    guide: "4. Requirements"
+  - id: keywords-useful
+    text: "The keywords are words a reader would actually search for."
+    guide: "4. Keywords"
+  - id: right-kind-of-list
+    text: "Numbered lists are used for steps, and bulleted lists only for items in no particular order."
+    guide: "5. Lists"
+  - id: ui-text-quoted
+    text: "Every piece of interface text of two or more words is in single quotation marks."
+    guide: "5. UI text"
+  - id: tables-for-data
+    text: "Tables hold true tabular data, not layout."
+    guide: "5. Tables"
+  - id: images-purposeful
+    text: "Images help orient the reader without crowding the article, and sit in line without extra indentation."
+    guide: "5. Images"
+  - id: service-desk-contact
+    text: "Where the IT Service Desk is mentioned, phone, email and chat are offered when possible."
+    guide: "7. IT Service Desk"
+  - id: shibboleth-username
+    text: "For Shibboleth sign-in, the article says 'Northeastern username'."
+    guide: "7. Username"
+  - id: ap-style
+    text: "Everything else follows the AP Stylebook (Webster's New World College Dictionary where AP is silent)."
+    guide: "1. Style Foundation"

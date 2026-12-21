@@ -19,7 +19,7 @@ from kbaudit.models import Article, Finding, Rule
 DEFAULT_RULES = Path(__file__).resolve().parents[2] / "rules" / "style_rules.yaml"
 RULE_FIELDS = {"id", "description", "severity", "type", "params", "enabled", "guide"}
 
-__all__ = ["CHECKS", "DEFAULT_RULES", "audit", "load_rules"]
+__all__ = ["CHECKS", "DEFAULT_RULES", "audit", "load_manual_checks", "load_rules"]
 
 
 def load_rules(path: str | Path = DEFAULT_RULES) -> list[Rule]:
@@ -44,6 +44,17 @@ def load_rules(path: str | Path = DEFAULT_RULES) -> list[Rule]:
                 raise ValueError(f"Rule {r.id}: '{key}' has a true/false value. YAML reads unquoted "
                                  "on/off/yes/no as true/false, so put those words in quotes.")
     return rules
+
+
+def load_manual_checks(path: str | Path = DEFAULT_RULES) -> list[dict]:
+    """The editor checklist: guidelines a script can't judge (shown in the report, never findings)."""
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    items = data.get("manual_checks", [])
+    for item in items:
+        missing = {"id", "text", "guide"} - set(item)
+        if missing:
+            raise ValueError(f"Manual check {item.get('id')}: missing {sorted(missing)}")
+    return items
 
 
 def audit(articles: Iterable[Article], rules: Iterable[Rule]) -> list[Finding]:
