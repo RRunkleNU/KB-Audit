@@ -4,9 +4,9 @@ Audit the style and editorial guideline compliance of the entire ServiceNow KB, 
 It checks articles against Northeastern's editorial style guide (`docs/style_guide.md`) and lists
 each problem it finds per article.
 
-**Status:** steps 1–2 of the build. Reads local HTML files, checks them against 29 rules that
-cover the whole style guide, and writes a CSV. The ServiceNow API source, portal crawler and HTML
-report come later (see `CLAUDE.md`).
+**Status:** steps 1–3 of the build. Reads local HTML files, checks them against 31 rules that
+cover the whole style guide, and writes an HTML report and a CSV. The ServiceNow API source and
+portal crawler come later (see `CLAUDE.md`).
 
 ## Setup (once)
 
@@ -19,11 +19,26 @@ pip install -e ".[dev]"
 ## Run
 
 ```powershell
-kbaudit --source local --path samples --csv findings.csv
-kbaudit --source local --path samples --kb "IT Services"
+kbaudit --source local --path samples --out report.html --csv findings.csv
+kbaudit --source local --path samples --kb "IT Services" --out report.html
 ```
 
-Without `--csv`, findings print to the screen.
+Without `--out` or `--csv`, findings print to the screen.
+
+## The HTML report
+
+`--out` writes one self-contained HTML file. Open it in any browser, or share it as a file; it
+needs no server or internet connection.
+
+- **Totals** for articles audited, articles with findings, and errors, warnings and info.
+- **Filters** for knowledge base, severity, rule, and article number or title, with sorting.
+- **Findings by rule:** how often each rule fires; select a row to filter by that rule.
+- **One entry per article** with each problem, where it was found, and a link to the article.
+- **Editor checklist** in each article for the guidelines a script can't judge (tone, whether
+  the title matches the body, and so on). Ticks are saved in the browser that ticked them.
+- **Download CSV** saves the findings that match the current filters.
+
+A report of about 4,000 articles and 100,000 findings is about 9 MB and opens in about a second.
 
 ## Rules
 

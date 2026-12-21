@@ -10,6 +10,7 @@ requires-python = ">=3.11"
 dependencies = [
     "beautifulsoup4>=4.12",
     "PyYAML>=6.0",
+    "Jinja2>=3.1",
 ]
 
 [project.optional-dependencies]
@@ -20,6 +21,9 @@ kbaudit = "kbaudit.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+kbaudit = ["reporters/templates/*.j2"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

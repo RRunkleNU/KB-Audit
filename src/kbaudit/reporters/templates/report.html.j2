@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<style>
+  :root {
+    --ink: #1f2328; --muted: #59636e; --line: #d1d9e0; --bg: #f6f8fa; --card: #fff;
+    --accent: #0b5cad;
+    --error: #b3261e; --error-bg: #fdecea;
+    --warning: #8a5a00; --warning-bg: #fff4d6;
+    --info: #3a5a80; --info-bg: #e8f0fa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 20px 28px 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  main { padding: 20px 28px 48px; max-width: 1280px; }
+  .tiles { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0 0; }
+  .tile { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; min-width: 130px; }
+  .tile b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .tile span { color: var(--muted); font-size: 13px; }
+  .tile.error b { color: var(--error); } .tile.warning b { color: var(--warning); } .tile.info b { color: var(--info); }
+
+  .filters { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+             padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-bottom: 16px; }
+  .filters label, .filters fieldset { font-size: 13px; color: var(--muted); }
+  .filters fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 10px; align-items: center; }
+  .filters legend { float: left; margin-right: 6px; padding: 0; }
+  .filters select, .filters input[type=search] { display: block; margin-top: 3px; font: inherit; color: var(--ink);
+             padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; max-width: 280px; }
+  .filters input[type=search] { width: 240px; }
+  .filters .check { display: inline-flex; gap: 4px; align-items: center; color: var(--ink); }
+  button { font: inherit; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; color: var(--ink); }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  section.panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
+  section.panel > details > summary, section.panel > h2 { font-size: 16px; font-weight: 600; padding: 12px 16px; margin: 0; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; background: var(--bg); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rule-row { cursor: pointer; } .rule-row:hover td { background: var(--bg); }
+  .rule-row.active td { background: var(--info-bg); }
+  code { font: 13px ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: nowrap; }
+
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
+  .badge.error { color: var(--error); background: var(--error-bg); }
+  .badge.warning { color: var(--warning); background: var(--warning-bg); }
+  .badge.info { color: var(--info); background: var(--info-bg); }
+
+  .status { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 10px; color: var(--muted); font-size: 14px; flex-wrap: wrap; gap: 8px; }
+  .article { background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+  .article > summary { padding: 10px 16px; cursor: pointer; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; list-style-position: outside; }
+  .article > summary .num { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .article > summary .title { flex: 1 1 320px; }
+  .article > summary .kb { color: var(--muted); font-size: 13px; }
+  .article .body { padding: 0 16px 14px; }
+  .article .links { font-size: 13px; margin: 0 0 8px; }
+  .article td.snippet { color: var(--muted); font-size: 13px; word-break: break-word; }
+  .article td.msg { min-width: 240px; }
+  .checklist { margin-top: 12px; border: 1px dashed var(--line); border-radius: 6px; padding: 8px 12px; }
+  .checklist summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  .checklist ul { list-style: none; padding: 0; margin: 8px 0 0; }
+  .checklist li { margin: 6px 0; display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+  .checklist li span.guide { color: var(--muted); font-size: 12px; }
+  .clean { color: var(--muted); font-size: 14px; margin: 4px 0 8px; }
+  .pager { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 16px; }
+  .empty { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 24px; text-align: center; color: var(--muted); }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media print { .filters, .pager, button { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>{{ title }}</h1>
+  <div class="sub">Generated {{ meta.generated }}{% if meta.source %} · Source: {{ meta.source }}{% endif %} · Rules: Northeastern KB editorial guidelines</div>
+  <div class="tiles" id="tiles" aria-live="polite"></div>
+</header>
+<main>
+  <form class="filters" id="filters" onsubmit="return false" aria-label="Filter findings">
+    <label>Knowledge base<select id="f-kb"><option value="">All knowledge bases</option></select></label>
+    <fieldset><legend>Severity</legend>
+      <label class="check"><input type="checkbox" id="f-error" checked> Error</label>
+      <label class="check"><input type="checkbox" id="f-warning" checked> Warning</label>
+      <label class="check"><input type="checkbox" id="f-info" checked> Info</label>
+    </fieldset>
+    <label>Rule<select id="f-rule"><option value="">All rules</option></select></label>
+    <label>Article<input type="search" id="f-q" placeholder="Number or words in the title"></label>
+    <label>Sort<select id="f-sort">
+      <option value="errors">Most errors first</option>
+      <option value="findings">Most findings first</option>
+      <option value="number">Article number</option>
+      <option value="title">Title</option>
+    </select></label>
+    <label class="check"><input type="checkbox" id="f-clean"> Show articles with no findings</label>
+    <button type="button" id="reset-filters">Reset filters</button>
+    <button type="button" id="download-csv">Download CSV</button>
+  </form>
+
+  <section class="panel">
+    <details id="rules-panel">
+      <summary>Findings by rule <span class="sub">(select a rule to filter)</span></summary>
+      <table>
+        <caption class="visually-hidden">Number of findings for each rule, with the current filters</caption>
+        <thead><tr><th scope="col">Rule</th><th scope="col">Severity</th><th scope="col">What it checks</th><th scope="col">Guide section</th><th scope="col" class="num">Findings</th><th scope="col" class="num">Articles</th></tr></thead>
+        <tbody id="rules-body"></tbody>
+      </table>
+    </details>
+  </section>
+
+  <div class="status"><span id="status" aria-live="polite"></span><span><button type="button" id="expand">Expand all on page</button> <button type="button" id="collapse">Collapse all</button></span></div>
+  <div id="list"></div>
+  <nav class="pager" id="pager" aria-label="Pages"></nav>
+</main>
+
+<script type="application/json" id="data">{{ data_json | safe }}</script>
+<script>
+(function () {
+  "use strict";
+  const D = JSON.parse(document.getElementById("data").textContent);
+  const SEV = ["error", "warning", "info"];
+  const PAGE = 50;
+  const CHECK_KEY = "kbaudit-checklist:";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else n.setAttribute(k, v);
+    }
+    for (const k of kids) if (k != null) n.append(k);
+    return n;
+  };
+  const badge = (sev) => el("span", { class: "badge " + sev, text: sev[0].toUpperCase() + sev.slice(1) });
+  const fmt = (n) => n.toLocaleString();
+
+  // Pre-compute severity counts per article.
+  for (const a of D.articles) {
+    a.sev = { error: 0, warning: 0, info: 0 };
+    for (const f of a.f) a.sev[D.rules[f[0]].severity]++;
+  }
+
+  // Filters
+  const kbSel = $("f-kb"), ruleSel = $("f-rule");
+  D.kbs.forEach((k, i) => kbSel.append(el("option", { value: String(i), text: k || "(no knowledge base)" })));
+  D.rules.forEach((r, i) => ruleSel.append(el("option", { value: String(i), text: r.id })));
+  let page = 0;
+
+  function state() {
+    return {
+      kb: kbSel.value === "" ? null : Number(kbSel.value),
+      sev: new Set(SEV.filter((s) => $("f-" + s).checked)),
+      rule: ruleSel.value === "" ? null : Number(ruleSel.value),
+      q: $("f-q").value.trim().toLowerCase(),
+      clean: $("f-clean").checked,
+      sort: $("f-sort").value,
+    };
+  }
+
+  function matchesArticle(a, s) {
+    if (s.kb !== null && a.kb !== s.kb) return false;
+    if (s.q && !(a.n.toLowerCase().includes(s.q) || a.t.toLowerCase().includes(s.q))) return false;
+    return true;
+  }
+  const keep = (f, s) => s.sev.has(D.rules[f[0]].severity) && (s.rule === null || f[0] === s.rule);
+
+  function compute() {
+    const s = state();
+    const scoped = D.articles.filter((a) => matchesArticle(a, s));
+    const rows = [];
+    const ruleCounts = D.rules.map(() => ({ findings: 0, articles: 0 }));
+    const totals = { articles: scoped.length, flagged: 0, error: 0, warning: 0, info: 0 };
+    for (const a of scoped) {
+      const seen = new Set();
+      for (const f of a.f) {
+        const sev = D.rules[f[0]].severity;
+        if (!s.sev.has(sev)) continue;
+        ruleCounts[f[0]].findings++;
+        if (!seen.has(f[0])) { seen.add(f[0]); ruleCounts[f[0]].articles++; }
+      }
+      const shown = a.f.filter((f) => keep(f, s));
+      shown.forEach((f) => totals[D.rules[f[0]].severity]++);
+      if (shown.length) totals.flagged++;
+      if (shown.length || (s.clean && a.f.length === 0 && s.rule === null)) rows.push({ a, shown });
+    }
+    const by = {
+      errors: (x, y) => y.a.sev.error - x.a.sev.error || y.shown.length - x.shown.length || x.a.n.localeCompare(y.a.n),
+      findings: (x, y) => y.shown.length - x.shown.length || x.a.n.localeCompare(y.a.n),
+      number: (x, y) => x.a.n.localeCompare(y.a.n, undefined, { numeric: true }),
+      title: (x, y) => x.a.t.localeCompare(y.a.t),
+    };
+    rows.sort(by[s.sort]);
+    return { s, rows, ruleCounts, totals };
+  }
+
+  function renderTiles(t) {
+    const tiles = $("tiles");
+    tiles.replaceChildren(
+      el("div", { class: "tile" }, el("b", { text: fmt(t.articles) }), el("span", { text: "articles audited" })),
+      el("div", { class: "tile" }, el("b", { text: fmt(t.flagged) }), el("span", { text: "articles with findings" })),
+      ...SEV.map((sv) => el("div", { class: "tile " + sv }, el("b", { text: fmt(t[sv]) }), el("span", { text: sv === "info" ? "info" : sv + (t[sv] === 1 ? "" : "s") })))
+    );
+  }
+
+  function renderRules(counts, s) {
+    const body = $("rules-body");
+    const order = D.rules.map((r, i) => i).sort((x, y) => counts[y].findings - counts[x].findings || D.rules[x].id.localeCompare(D.rules[y].id));
+    body.replaceChildren(...order.map((i) => {
+      const r = D.rules[i];
+      const tr = el("tr", { class: "rule-row" + (s.rule === i ? " active" : ""), tabindex: "0", "aria-pressed": String(s.rule === i) },
+        el("td", {}, el("code", { text: r.id })), el("td", {}, badge(r.severity)), el("td", { text: r.description }),
+        el("td", { class: "sub", text: r.guide || "" }),
+        el("td", { class: "num", text: fmt(counts[i].findings) }), el("td", { class: "num", text: fmt(counts[i].articles) }));
+      const pick = () => { ruleSel.value = s.rule === i ? "" : String(i); page = 0; update(); };
+      tr.addEventListener("click", pick);
+      tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+      return tr;
+    }));
+  }
+
+  function checklist(a) {
+    if (!D.manual.length) return null;
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(CHECK_KEY + a.n) || "{}"); } catch (e) { /* storage unavailable */ }
+    const done = D.manual.filter((m) => saved[m.id]).length;
+    const sum = el("summary", { text: `Editor checklist (${done} of ${D.manual.length} checked)` });
+    const ul = el("ul");
+    for (const m of D.manual) {
+      const id = `chk-${a.n}-${m.id}`;
+      const box = el("input", { type: "checkbox", id });
+      box.checked = !!saved[m.id];
+      box.addEventListener("change", () => {
+        saved[m.id] = box.checked;
+        try { localStorage.setItem(CHECK_KEY + a.n, JSON.stringify(saved)); } catch (e) { /* ignore */ }
+        sum.textContent = `Editor checklist (${D.manual.filter((x) => saved[x.id]).length} of ${D.manual.length} checked)`;
+      });
+      ul.append(el("li", {}, box, el("label", { for: id }, m.text + " ", el("span", { class: "guide", text: "(" + m.guide + ")" }))));
+    }
+    return el("details", { class: "checklist" }, sum,
+      el("p", { class: "sub", text: "These guidelines need an editor's judgment. Checks are saved in this browser only." }), ul);
+  }
+
+  function articleCard(row) {
+    const a = row.a;
+    const counts = SEV.filter((sv) => a.sev[sv]).map((sv) => el("span", { class: "badge " + sv, text: `${a.sev[sv]} ${sv === "info" ? "info" : sv + (a.sev[sv] === 1 ? "" : "s")}` }));
+    const summary = el("summary", {},
+      el("span", { class: "num", text: a.n }), el("span", { class: "title", text: a.t || "(no title)" }),
+      el("span", { class: "kb", text: D.kbs[a.kb] || "" }), ...counts);
+    const body = el("div", { class: "body" });
+    if (a.url) body.append(el("p", { class: "links" }, el("a", { href: a.url, target: "_blank", rel: "noopener", text: "Open the article" })));
+    if (row.shown.length) {
+      const tbody = el("tbody");
+      for (const f of row.shown) {
+        const r = D.rules[f[0]];
+        tbody.append(el("tr", {}, el("td", {}, badge(r.severity)), el("td", {}, el("code", { text: r.id })),
+          el("td", { class: "msg", text: D.messages[f[1]] }), el("td", { class: "snippet", text: f[2] })));
+      }
+      body.append(el("table", {},
+        el("caption", { class: "visually-hidden", text: "Findings for " + a.n }),
+        el("thead", {}, el("tr", {}, ...["Severity", "Rule", "Problem", "Where"].map((h) => el("th", { scope: "col", text: h })))),
+        tbody));
+    } else {
+      body.append(el("p", { class: "clean", text: "No findings for the automatic rules." }));
+    }
+    const cl = checklist(a);
+    if (cl) body.append(cl);
+    return el("details", { class: "article" }, summary, body);
+  }
+
+  function renderList(rows) {
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+    page = Math.min(page, pages - 1);
+    const slice = rows.slice(page * PAGE, page * PAGE + PAGE);
+    $("status").textContent = rows.length
+      ? `Showing ${fmt(page * PAGE + 1)}–${fmt(page * PAGE + slice.length)} of ${fmt(rows.length)} articles`
+      : "";
+    $("list").replaceChildren(...(slice.length ? slice.map(articleCard)
+      : [el("div", { class: "empty", text: "No articles match these filters." })]));
+    const pager = $("pager");
+    pager.replaceChildren();
+    if (pages > 1) {
+      const go = (p) => { page = p; renderList(rows); window.scrollTo({ top: $("filters").offsetTop - 8 }); };
+      const prev = el("button", { type: "button", text: "Previous" }); prev.disabled = page === 0; prev.onclick = () => go(page - 1);
+      const next = el("button", { type: "button", text: "Next" }); next.disabled = page >= pages - 1; next.onclick = () => go(page + 1);
+      pager.append(prev, el("span", { text: `Page ${page + 1} of ${pages}` }), next);
+    }
+  }
+
+  let current = null;
+  function update() {
+    current = compute();
+    renderTiles(current.totals);
+    renderRules(current.ruleCounts, current.s);
+    renderList(current.rows);
+  }
+
+  function downloadCsv() {
+    const cols = ["article_number", "title", "kb", "rule_id", "severity", "message", "snippet", "link"];
+    const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+    const lines = [cols.join(",")];
+    for (const { a, shown } of current.rows)
+      for (const f of shown) {
+        const r = D.rules[f[0]];
+        lines.push([a.n, a.t, D.kbs[a.kb], r.id, r.severity, D.messages[f[1]], f[2], a.url].map(q).join(","));
+      }
+    const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const link = el("a", { href: URL.createObjectURL(blob), download: "kb-audit-findings.csv" });
+    document.body.append(link); link.click(); link.remove();
+  }
+
+  for (const id of ["f-kb", "f-rule", "f-sort", "f-error", "f-warning", "f-info", "f-clean"])
+    $(id).addEventListener("change", () => { page = 0; update(); });
+  let t; $("f-q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { page = 0; update(); }, 200); });
+  // The button id must not be "reset": a form control with that id hides form.reset().
+  $("reset-filters").addEventListener("click", () => { $("filters").reset(); page = 0; update(); });
+  $("download-csv").addEventListener("click", downloadCsv);
+  $("expand").addEventListener("click", () => document.querySelectorAll("#list > details").forEach((d) => (d.open = true)));
+  $("collapse").addEventListener("click", () => document.querySelectorAll("#list > details").forEach((d) => (d.open = false)));
+  update();
+})();
+</script>
+</body>
+</html>
