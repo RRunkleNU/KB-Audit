@@ -1,0 +1,65 @@
+# KB style rules, from docs/style_guide.md.
+#
+# Each rule:
+#   id           short unique name, shown in reports
+#   description  plain-language explanation for article authors
+#   severity     error | warning | info
+#   type         regex | preferred_terms | html_link_text | html_img_alt
+#   params       settings for that type (see src/kbaudit/engine.py)
+#   enabled      optional, default true
+#
+# Step 1 of the build has 5 starter rules. The full guide gets translated in step 2.
+
+rules:
+  - id: first-person
+    description: "Don't use first person (I, we, us, our). Write to the reader as 'you' and focus on the service, not the department."
+    severity: error
+    type: regex
+    params:
+      field: body
+      case_sensitive: true
+      # I (not I-9 / I-20), we/our/ours/us in any case, but not the acronym US
+      pattern: "\\bI\\b(?!-)|\\b(?:[Ww]e|WE|[Oo]urs?|OURS?|[Uu]s)\\b"
+      exceptions:          # allowed phrases (case-insensitive)
+        - "We Care"        # office name
+        - "How do I"       # question titles and FAQ headings use the reader's words
+
+  - id: preferred-terms
+    description: "Use the approved term from the style guide glossary."
+    severity: warning
+    type: preferred_terms
+    params:
+      field: both
+      terms:
+        - { wrong: "\\be-mail\\b", right: "email" }
+        - { wrong: "\\b(?:Office ?365|O365)\\b", right: "Microsoft 365" }
+        - { wrong: "\\bHelp ?Desk\\b", right: "IT Service Desk" }
+        - { wrong: "\\bdrop ?down\\b", right: "drop-down" }
+        - { wrong: "\\blogin to\\b", right: "log in to" }
+        - { wrong: "\\bcyber[- ]security\\b", right: "cybersecurity" }
+        - { wrong: "\\bcyber[- ]attacks?\\b", right: "cyberattack" }
+        - { wrong: "\\bNEU\\b", right: "Northeastern", flags: 0 }
+
+  - id: title-format
+    description: "Titles start with 'How do I', 'FAQ:' or 'What' and match the article type."
+    severity: warning
+    type: regex
+    params:
+      field: title
+      mode: require
+      case_sensitive: true
+      pattern: "^(How do I\\b.*\\?|FAQ: \\S|What\\b)"
+
+  - id: link-text
+    description: "Link text must describe where the link goes. Don't use 'click here' or a bare URL."
+    severity: error
+    type: html_link_text
+    params:
+      flag_bare_urls: true
+      banned: ["click here", "here", "this link", "link", "click", "read more", "more"]
+
+  - id: image-alt-text
+    description: "Every image needs alt text that describes it (not empty and not a file name)."
+    severity: error
+    type: html_img_alt
+    params: {}
