@@ -7,6 +7,8 @@ Each file is one article. Metadata comes from <meta> tags in the file's <head>:
     <meta name="kb_knowledge_base" content="IT Services">
     <meta name="kb_category" content="Accounts">
     <meta name="workflow_state" content="published">
+    <meta name="keywords" content="password, reset, Northeastern_login">
+    <meta name="notes" content="https://example.edu/page">
 
 The article body is the contents of <body> (or the whole file if there is no <body>).
 Missing number falls back to the file name; missing title falls back to the first <h1>.
@@ -29,6 +31,8 @@ META_FIELDS = (
     "author",
     "sys_id",
     "url",
+    "keywords",
+    "notes",
 )
 
 

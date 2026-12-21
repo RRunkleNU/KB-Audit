@@ -1,65 +1,444 @@
-# KB style rules, from docs/style_guide.md.
+# Northeastern KB style rules, translated from docs/style_guide.md.
 #
 # Each rule:
 #   id           short unique name, shown in reports
 #   description  plain-language explanation for article authors
 #   severity     error | warning | info
-#   type         regex | preferred_terms | html_link_text | html_img_alt
-#   params       settings for that type (see src/kbaudit/engine.py)
+#   type         which check runs it (see src/kbaudit/checks/__init__.py)
+#   guide        where it comes from in docs/style_guide.md
+#   params       settings for that type
 #   enabled      optional, default true
 #
-# Step 1 of the build has 5 starter rules. The full guide gets translated in step 2.
+# Guidelines that a script can't check reliably are listed in docs/rule_coverage.md.
+#
+# Severity guide:
+#   error    clearly breaks the guide, or hurts accessibility
+#   warning  breaks the guide; fix when editing
+#   info     a preference, or a check that is often a judgment call
+
+# ------------------------------------------------------------------ shared word lists
+# Referenced below with *name. Add to these lists to stop false positives.
+
+vocab:
+  proper_nouns: &proper_nouns
+    # Names whose capitals are correct, so headings and acronym checks skip them.
+    - Northeastern University
+    - Northeastern
+    - IT Service Desk
+    - IT Services
+    - Microsoft 365
+    - Microsoft Teams
+    - Microsoft Defender
+    - Microsoft Education
+    - Microsoft Surface
+    - Microsoft
+    - Google Chrome
+    - Google Drive
+    - Google
+    - Apple Silicon
+    - Apple
+    - MacBook Pro
+    - Mac
+    - Teams Rooms
+    - Teams
+    - Zoom Rooms
+    - Zoom
+    - Canvas
+    - Duo Mobile
+    - Duo
+    - PaperCut
+    - NUwave
+    - NUflex
+    - NUpath
+    - NU Core
+    - NUID
+    - eduroam
+    - GlobalProtect
+    - Cisco AnyConnect
+    - Service Portal
+    - Service Desk
+    - Husky Card
+    - GET app
+    - Self-Service Banner
+    - Banner
+    - Student Hub
+    - Student Financial Services
+    - Student Health Plan
+    - ResNet
+    - macOS
+    - iOS
+    - Windows
+    - OneDrive
+    - OneNote
+    - SharePoint
+    - Outlook
+    - PowerPoint
+    - Excel
+    - Word
+    - ServiceNow
+    - Azure
+    - Intune
+    - LockDown Browser
+    - Respondus
+    - Kaltura
+    - Turnitin
+    - Gradescope
+    - Poll Everywhere
+    - Panopto
+    - Adobe Creative Cloud
+    - Creative Cloud
+    - Adobe
+    - Leganto
+    - Qwickly
+    - Class Notebook
+    - DesignPLUS
+    - Cidi Labs
+    - WordPress
+    - Sites at Northeastern
+    - Global Learning Spaces
+    - Global Learning Space
+    - Classroom Dashboard
+    - MyOpenMath
+    - Photo Roster
+    - Table of Contents
+    - Rich Content Editor
+    - Safe Mode
+    - College of Professional Studies
+    - Khoury College of Computer Sciences
+    - Khoury College of Computer Science
+    - Office of the University Registrar
+    - National Student Clearinghouse
+    - Semester In
+    - We Care
+    - Boston
+    - New York City
+    - San Jose
+    - Oakland
+    - Portland
+    - Seattle
+    - Charlotte
+    - Arlington
+    - Miami
+    - London
+    - Toronto
+    - Vancouver
+    - Silicon Valley
+    - Burlington
+
+  known_acronyms: &known_acronyms
+    # Acronyms readers know without a spelled-out first use.
+    [IT, ITS, PDF, URL, HTML, FAQ, USB, PC, ID, TOC, ET, MFA, VPN, API, OK, LTI, SSO, CSV,
+     ZIP, GIF, PNG, JPG, MP4, QR, SMS, AI, DNS, IP, PIN, OS, NU, NUID, ISBN, GPA, HR, UI,
+     KB, TV, HDMI, DVD, CD, LED, LCD, WIFI, LAN, CPU, GPU, RAM, SSD, USA, US, UK, EU,
+     MA, CA, NY, WA, GB, MB, TB, HTTP, HTTPS, SSH, FTP, SFTP, PPT, DOC, XML, JSON, SQL,
+     FERPA, HIPAA, ADA, SSN, ASAP, IRS]
+
+  shouted_words: &shouted_words
+    # All-caps words used for emphasis, not acronyms.
+    [ACTIVE, IMPORTANT, NOTE, NOTICE, NEW, ONLY, MUST, ALL, NOT, PLEASE, DO, SAVE,
+     SUBMIT, ADD, DROP, AND, OR, "YES", "NO"]
 
 rules:
+
+# ------------------------------------------------------------------ 2. Voice and tone
+
   - id: first-person
     description: "Don't use first person (I, we, us, our). Write to the reader as 'you' and focus on the service, not the department."
     severity: error
     type: regex
+    guide: "2. Voice and Tone; 7. First-person pronouns"
     params:
       field: body
       case_sensitive: true
-      # I (not I-9 / I-20), we/our/ours/us in any case, but not the acronym US
-      pattern: "\\bI\\b(?!-)|\\b(?:[Ww]e|WE|[Oo]urs?|OURS?|[Uu]s)\\b"
+      # I (not I-9 / I-20, and not in the reader's own questions: "When am I required…?"),
+      # we/our/ours/us in any case, but not the acronym US
+      pattern: "\\bI\\b(?!-)(?![^.!?\\n]*\\?)|\\b(?:[Ww]e|WE|[Oo]urs?|OURS?|[Uu]s)\\b"
       exceptions:          # allowed phrases (case-insensitive)
         - "We Care"        # office name
         - "How do I"       # question titles and FAQ headings use the reader's words
+        - "What can I"
+        - "Can I"
+        - "Part I"         # Roman numerals in policy documents
+        - "Phase I"
+        - "Section I"
+        - "Tier I"
+        - "Level I"
+        - "Title I"
 
-  - id: preferred-terms
-    description: "Use the approved term from the style guide glossary."
-    severity: warning
-    type: preferred_terms
-    params:
-      field: both
-      terms:
-        - { wrong: "\\be-mail\\b", right: "email" }
-        - { wrong: "\\b(?:Office ?365|O365)\\b", right: "Microsoft 365" }
-        - { wrong: "\\bHelp ?Desk\\b", right: "IT Service Desk" }
-        - { wrong: "\\bdrop ?down\\b", right: "drop-down" }
-        - { wrong: "\\blogin to\\b", right: "log in to" }
-        - { wrong: "\\bcyber[- ]security\\b", right: "cybersecurity" }
-        - { wrong: "\\bcyber[- ]attacks?\\b", right: "cyberattack" }
-        - { wrong: "\\bNEU\\b", right: "Northeastern", flags: 0 }
+# ------------------------------------------------------------------ 3. Article types
 
   - id: title-format
-    description: "Titles start with 'How do I', 'FAQ:' or 'What' and match the article type."
+    description: "Titles follow the article type: 'How do I…?', 'FAQ: Topic' or 'What…?'."
     severity: warning
     type: regex
+    guide: "3. Knowledge Article Types"
     params:
       field: title
       mode: require
       case_sensitive: true
-      pattern: "^(How do I\\b.*\\?|FAQ: \\S|What\\b)"
+      pattern: "^(How do I\\b.*\\?|FAQ: \\S.*|What\\b.*\\?)\\s*$"
+
+# ------------------------------------------------------------------ 4. Article structure
+
+  - id: structure
+    description: "Open with an intro paragraph, then a horizontal line. Put a horizontal line before each new section."
+    severity: warning
+    type: structure
+    guide: "4. Article Structure: Intro and body; Sections and horizontal lines"
+    params:
+      checks: [intro, hr_after_intro, hr_before_h2]
+
+  - id: headings
+    description: "Use Heading 2 for sections and Heading 3 for sub-sections, in sentence case, starting with an action verb (no '-ing')."
+    severity: warning
+    type: headings
+    guide: "4. Headings; 6. Headings"
+    params:
+      allowed_levels: [2, 3]
+      checks: [levels, order, gerund, sentence_case]
+      proper_nouns: *proper_nouns
+      stopwords: [the, a, an, and, or, of, to, in, "on", for, with, your, you, from, at, by, as,
+                  is, are, it, its, my, do, how, can, what, when, where, why, if, not, be,
+                  that, this, into, out, up, "off", via, per, but, so, than, then]
+      gerund_exceptions: [during, nothing, something, everything, anything, morning, evening,
+                          training, meeting, meetings, setting, settings, recording, recordings,
+                          learning, engineering, building, housing, parking, printing, briefing,
+                          onboarding, offboarding, spring, string, thing, things, streaming,
+                          listing, listings, heading, headings, warning, warnings, pricing,
+                          licensing, funding, advising, accounting, marketing, nursing,
+                          programming, computing, networking, troubleshooting]
+
+  - id: long-article
+    description: "Articles with several sections need a table of contents and a 'Back to top' link at the end of each section."
+    severity: warning
+    type: long_article
+    guide: "4. Table of contents; Sections and horizontal lines"
+    params:
+      min_sections: 3     # "longer articles": 3 or more Heading 2 sections
+      checks: [toc, back_to_top]
+
+  - id: keywords
+    description: "Keywords are comma-separated single words; join multi-word phrases with underscores (swipe_to_print)."
+    severity: warning
+    type: keywords
+    guide: "4. Keywords"
+
+  - id: notes-field-urls
+    description: "List every link used in the article in the Notes field, so broken links are easy to find."
+    severity: info
+    type: notes_urls
+    guide: "4. Notes field"
+
+# ------------------------------------------------------------------ 5. Formatting
+
+  - id: lists
+    description: "Numbered steps start with a bold action verb and have a blank line between them. Bullets end with a period and are single-spaced."
+    severity: warning
+    type: html_lists
+    guide: "5. Lists; Bullet spacing"
+    params:
+      checks: [ol_bold_verb, ol_spacing, ul_period, ul_single_spaced]
+
+  - id: typed-step-numbers
+    description: "Use a numbered list for steps instead of typing 'Step 1' or '1.' by hand."
+    severity: warning
+    type: regex
+    guide: "5. Lists"
+    params:
+      multiline: true
+      pattern: "^(?:Step\\s+\\d+\\s*[:.)-]|\\d{1,2}[.)]\\s+[A-Z])"
+
+  - id: ui-text-quotes
+    description: "Put interface text of two or more words in single quotation marks ('Search for Duplicates'), not double quotes."
+    severity: warning
+    type: regex
+    guide: "5. UI text"
+    params:
+      pattern: "\\b(?:select|choose|click|tap|press|open|enter|go to)\\s+(?:the\\s+)?[\"“][^\"”]+\\s[^\"”]+[\"”]"
+
+  - id: menu-paths
+    description: "Use the right angle bracket (>) for menu paths and file paths: Mail > Add Account."
+    severity: warning
+    type: regex
+    guide: "5. Menu and file paths"
+    params:
+      pattern: "\\S\\s*(?:->|→|»|>>|=>|⇒|➔)\\s*\\S"
+      message: "Use '>' between menu selections (Mail > Add Account)."
 
   - id: link-text
-    description: "Link text must describe where the link goes. Don't use 'click here' or a bare URL."
+    description: "Link text must describe where the link goes. Don't use 'click here', a bare URL or a file name."
     severity: error
     type: html_link_text
+    guide: "5. Links"
     params:
       flag_bare_urls: true
-      banned: ["click here", "here", "this link", "link", "click", "read more", "more"]
+      flag_file_names: true
+      banned: ["click here", "here", "this link", "link", "click", "read more", "more", "this", "this page"]
+
+  - id: link-target
+    description: "Links to other articles or websites open in a new window; same-page links don't. Portal links use relative URLs."
+    severity: warning
+    type: html_link_target
+    guide: "5. Links"
+    params:
+      portal_domains: [service.northeastern.edu, northeastern.service-now.com]
+
+  - id: anchor-links
+    description: "Same-page links must point to something on the page, and 'Back to top' must stay on this page."
+    severity: error
+    type: html_anchor_links
+    guide: "4. Sections; 5. Links"
+
+  - id: table-accessibility
+    description: "Every table needs a caption and header cells with a scope (row or column)."
+    severity: error
+    type: html_tables
+    guide: "5. Tables"
+    params:
+      checks: [caption, headers, scope]
+
+  - id: table-width
+    description: "Tables are at most 700px wide."
+    severity: info
+    type: html_tables
+    guide: "5. Tables"
+    params:
+      checks: [width]
+      max_width: 700
 
   - id: image-alt-text
     description: "Every image needs alt text that describes it (not empty and not a file name)."
     severity: error
     type: html_img_alt
-    params: {}
+    guide: "5. Images"
+
+  - id: image-format
+    description: "Images are 150, 250, 500 or 700px wide with a 1px border."
+    severity: warning
+    type: html_img_format
+    guide: "5. Images"
+    params:
+      widths: [150, 250, 500, 700]
+      require_border: true
+
+# ------------------------------------------------------------------ 6. Style details
+
+  - id: time-on-the-hour
+    description: "Drop ':00' for times on the hour: '9 a.m.', not '9:00 a.m.'"
+    severity: warning
+    type: regex
+    guide: "6. Time"
+    params:
+      pattern: "\\b\\d{1,2}:00\\s?[AaPp]\\.?\\s?[Mm]\\b\\.?"
+
+  - id: time-am-pm
+    description: "Write times as '9 a.m.' or '9:45 p.m.': lowercase, with periods and a space before."
+    severity: warning
+    type: regex
+    guide: "6. Time"
+    params:
+      case_sensitive: true
+      # am / AM / pm / PM, a.m without the final period, A.M., or no space before a.m.
+      pattern: "\\b\\d{1,2}(?:[:.]\\d{2})?(?:\\s?(?:[AaPp][Mm])\\b|\\s?[AaPp]\\.\\s?[Mm](?!\\.)|\\s?[AP]\\.[Mm]\\.|\\s?[ap]\\.M\\.|[ap]\\.m\\.)"
+
+  - id: time-separator
+    description: "Use a colon in times that aren't on the hour: '9:45 a.m.', not '9.45 a.m.'"
+    severity: warning
+    type: regex
+    guide: "6. Time"
+    params:
+      pattern: "\\b\\d{1,2}\\.\\d{2}\\s?[AaPp]\\.?\\s?[Mm]\\b"
+
+  - id: time-zone
+    description: "Write the time zone as uppercase 'ET' after the time: '9 a.m. ET'."
+    severity: info
+    type: regex
+    guide: "6. Time"
+    params:
+      case_sensitive: true
+      pattern: "[ap]\\.m\\.\\s+(?:EST|EDT|E\\.T\\.|et|est|edt|Eastern(?:\\s+(?:Standard|Daylight))?\\s+[Tt]ime)\\b"
+
+  - id: phone-format
+    description: "Write phone numbers with periods: 617.373.4357 (no dashes, spaces or parentheses)."
+    severity: warning
+    type: regex
+    guide: "6. Phone numbers"
+    params:
+      pattern: "(?<![\\w.])(?!\\d{3}\\.\\d{3}\\.\\d{4}\\b)(?:1[-.\\s])?(?:\\(\\d{3}\\)\\s?|\\d{3}[-.\\s])\\d{3}[-.\\s]\\d{4}\\b"
+
+  - id: acronyms
+    description: "Spell out each acronym the first time it appears, with the acronym in parentheses: the College of Engineering (COE)."
+    severity: warning
+    type: acronyms
+    guide: "6. Acronyms"
+    params:
+      allowed: *known_acronyms
+      ignore_phrases: *proper_nouns
+      shouted_words: *shouted_words
+
+  - id: note-format
+    description: "Write notes as a bold italic 'Note:' followed by an italic sentence."
+    severity: warning
+    type: note_format
+    guide: "6. Note format"
+
+  - id: note-count
+    description: "Use notes sparingly. More than two usually means the article needs restructuring."
+    severity: info
+    type: note_count
+    guide: "6. Note format"
+    params:
+      max: 2
+
+# ------------------------------------------------------------------ 7. Key IT terms
+
+  - id: glossary-terms
+    description: "Use the approved term from the style guide's Key IT Terms list."
+    severity: warning
+    type: preferred_terms
+    guide: "7. Key IT Terms (A–Z)"
+    params:
+      field: both
+      terms:
+        - { wrong: "\\bcell[- ]phones?\\b", right: "cellphone" }
+        - { wrong: "\\bcyber[- ](security|attacks?|terrorism|crime)\\b", right: "cyber without a hyphen (cybersecurity, cyberattack)" }
+        - { wrong: "\\bdrop ?down\\b", right: "drop-down" }
+        - { wrong: "\\bmulti-?factor authentication\\b(?!\\s*\\(MFA\\))", right: "MFA" }
+        - { wrong: "\\bDuo\\b(?! Mobile)", right: "MFA", case_sensitive: true, note: "The guide prefers 'MFA' over 'Duo'." }
+        - { wrong: "\\b(?:Eduroam|EDUROAM|EduRoam)\\b", right: "eduroam", case_sensitive: true, note: "Always lowercase, even at the start of a sentence." }
+        - { wrong: "\\be-mails?\\b", right: "email" }
+        - { wrong: "(?<=[a-z0-9,;:] )Internet\\b", right: "internet", case_sensitive: true }
+        - { wrong: "\\bHelp ?Desk\\b", right: "IT Service Desk" }
+        - { wrong: "\\blog-?in to\\b", right: "log in to", note: "'Login' is a noun; 'log in' is the verb." }
+        - { wrong: "\\b(?:to|you|please|then|can|must|will|should|and) login\\b(?! to)", right: "log in" }
+        - { wrong: "\\b(?:Office ?365|O365)\\b", right: "Microsoft 365" }
+        - { wrong: "(?<![.@/-])\\b(?:NEU|neu)\\b(?![.-]\\w)", right: "Northeastern", case_sensitive: true }  # not in web or server addresses
+        - { wrong: "\\bNUWave\\b", right: "NUwave", case_sensitive: true }
+        - { wrong: "(?!Q: drive\\b)\\b[Qq]:?\\\\?\\s?[Dd]rive\\b", right: "Q: drive", case_sensitive: true }
+        - { wrong: "\\b(?:to|you|please|then|can|must|will|should|and|easily) setup\\b", right: "set up", note: "'Setup' is a noun; 'set up' is the verb." }
+        - { wrong: "\\b(?:the|your|a|initial|account|device) set[- ]up\\b(?! (?:your|the|a|an|this|it|my)\\b)", right: "setup", note: "'Setup' is the noun." }
+        - { wrong: "\\bsemesters?\\b", right: "term", note: "Use 'term' in general communications." }
+        - { wrong: "\\b(?:web site|Web site|WebSite|Web Site)s?\\b", right: "website", case_sensitive: true }
+      exceptions:
+        - "Semester In"     # GEO program name
+        - "Duo Mobile"
+
+  - id: click-select
+    description: "'Select' or 'choose' is preferred over 'click', because it works on any device."
+    severity: info
+    type: preferred_terms
+    guide: "7. Click"
+    params:
+      field: body
+      terms:
+        - { wrong: "(?<![-+])(?<!\\+ )\\b[Cc]lick(?:s|ed)?\\b", right: "select", case_sensitive: true }
+
+  - id: first-reference
+    description: "Write a name in full the first time, then use the short form: IT Services before ITS, Microsoft Teams before Teams."
+    severity: warning
+    type: first_reference
+    guide: "7. IT Services (ITS); Microsoft Teams"
+    params:
+      pairs:
+        - { full: "IT Services", short: "\\bITS\\b" }
+        - { full: "Microsoft Teams", short: "(?<!Microsoft )\\bTeams\\b(?! Rooms)" }

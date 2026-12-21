@@ -22,6 +22,8 @@ class Article:
     author: str = ""
     sys_id: str = ""
     url: str = ""  # link to the article, filled in by the source
+    keywords: str | None = None  # kb_knowledge.meta; None when the source doesn't provide it
+    notes: str | None = None  # kb_knowledge.description (the form's "Notes" field); None if not provided
 
     @property
     def title(self) -> str:
@@ -34,7 +36,9 @@ class Article:
     @cached_property
     def plain_text(self) -> str:
         """Visible body text, one block element per line."""
-        return self.soup.get_text("\n", strip=True)
+        from kbaudit.checks.common import visible_text  # local import avoids a cycle
+
+        return visible_text(self.text or "")
 
 
 @dataclass
@@ -77,6 +81,7 @@ class Rule:
     type: str
     params: dict = field(default_factory=dict)
     enabled: bool = True
+    guide: str = ""  # where the rule comes from in docs/style_guide.md
 
     def __post_init__(self) -> None:
         if self.severity not in SEVERITIES:

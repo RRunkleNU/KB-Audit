@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"CSV written to {Path(out).resolve()}")
     else:
         for f in findings:
-            print(f"  {f.article_number}  [{f.severity}] {f.rule_id}: {f.snippet}")
+            print(f"  {f.article_number}  [{f.severity}] {f.rule_id}: {f.message}\n      {f.snippet}")
     return 0
 
 

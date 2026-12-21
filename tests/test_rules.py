@@ -68,18 +68,18 @@ def test_title_format(rules_by_id, title, ok):
     ("Students at NEU can apply.", "Northeastern"),
 ])
 def test_preferred_terms_flags(rules_by_id, text, right):
-    [finding] = run(rules_by_id["preferred-terms"], make_article(f"<p>{text}</p>"))
+    [finding] = run(rules_by_id["glossary-terms"], make_article(f"<p>{text}</p>"))
     assert right in finding.message
 
 
 def test_preferred_terms_checks_title(rules_by_id):
-    findings = run(rules_by_id["preferred-terms"], make_article(title="How do I set up e-mail?"))
+    findings = run(rules_by_id["glossary-terms"], make_article(title="How do I set up e-mail?"))
     assert len(findings) == 1
 
 
 def test_preferred_terms_allows_correct_terms(rules_by_id):
     body = "<p>Log in to Microsoft 365 email. Contact the IT Service Desk. Use the drop-down. Read about cybersecurity.</p>"
-    assert run(rules_by_id["preferred-terms"], make_article(body)) == []
+    assert run(rules_by_id["glossary-terms"], make_article(body)) == []
 
 
 # ---------------------------------------------------------------- html_link_text
